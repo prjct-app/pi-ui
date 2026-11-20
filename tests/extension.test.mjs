@@ -40,6 +40,7 @@ function fakeCtx(view, chosen) {
       setStatus: () => {},
       setWidget: () => {},
       setToolsExpanded: () => {},
+      setHiddenThinkingLabel: (label) => { view.hiddenThinkingLabel = label; },
       notify: (message, level) => view.notices.push({ message, level }),
       custom: async () => ({ ids: chosen }),
     },
@@ -74,6 +75,7 @@ test('with no settings every part is on and Pi keeps its own header', () => with
   await start(handlers, fakeCtx(view));
   assert.equal(view.header, undefined, "Pi's built-in header stays");
   assert.equal(typeof view.footer, 'function', 'the pi-ui footer is set');
+  assert.equal(view.hiddenThinkingLabel, '', 'a hidden thinking block leaves no Thinking... line');
 }));
 
 test('switched-off parts leave Pi in charge', () => withHome(async () => {
@@ -88,6 +90,7 @@ test('switched-off parts leave Pi in charge', () => withHome(async () => {
   await start(handlers, fakeCtx(view));
   assert.equal(view.header, undefined, "header off keeps Pi's own header");
   assert.equal(view.footer, undefined, "footer off gives Pi's footer back");
+  assert.equal(view.hiddenThinkingLabel, '', 'the placeholder stays gone when parts are off');
 }));
 
 test('/ui saves the checked parts, applies them live, and asks for a restart only for activity', () => withHome(async () => {

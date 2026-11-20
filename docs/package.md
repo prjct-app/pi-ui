@@ -32,7 +32,7 @@ The package declares exactly one Pi extension:
 
 ## Public interfaces
 
-The package uses documented tool overrides and render contexts, lifecycle and tool-execution events, custom session entries and renderers, commands, working messages, widgets, status text, `ctx.ui.custom()`, `SettingsList`, `ctx.ui.setHeader()`, `ctx.ui.setFooter()`, footer branch subscriptions and extension statuses, session names, context usage, image rendering, and TUI width utilities.
+The package uses documented tool overrides and render contexts, lifecycle and tool-execution events, custom session entries and renderers, commands, working messages, widgets, status text, `ctx.ui.custom()`, `SettingsList`, `ctx.ui.setHeader()`, `ctx.ui.setFooter()`, `ctx.ui.setHiddenThinkingLabel()`, footer branch subscriptions and extension statuses, session names, context usage, image rendering, and TUI width utilities. An empty hidden-thinking label drops the `Thinking...` placeholder; Pi's hide-thinking setting still decides whether the blocks themselves are shown.
 
 Terminal-only behavior is guarded with `ctx.mode === "tui"`. Activity overrides the seven built-in tools only when it is on at load, because Pi registers tools while extensions load; the header, footer, transcript, and palette switches apply at once through `ctx.ui.setHeader()`, `ctx.ui.setFooter()`, a render flag, and starting or stopping the palette's window sync and backup check. Palette theme files are written into Pi's themes folder on every load, whatever the switch, so a palette named in settings is always found. The custom footer displays only Pi Plan and Codex Fast statuses.
 
