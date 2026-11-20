@@ -14,7 +14,7 @@ The one interface layer for PI Agent. pi-ui owns every change it makes to Pi's s
 
 Lines drawn by other extensions through `@prjct.app/pi-tui-kit` (modes, team, usage) are theirs, not pi-ui's, and `/ui` does not switch them.
 
-When thinking blocks are hidden, pi-ui draws no `Thinking...` placeholder between tool calls. The live status still says what is running, and Pi's own toggle still reveals the blocks.
+When thinking blocks are hidden, pi-ui clears the `Thinking...` placeholder. On Pi 1.5.0 and later that block is not drawn. Earlier Pi still leaves a blank row. The live status still says what is running. Pi's toggle still reveals the blocks; a click on one hidden block does not, because the placeholder is gone.
 
 ## Install
 

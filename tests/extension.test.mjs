@@ -25,9 +25,9 @@ function fakePi() {
   return { pi, handlers, tools, commands, renderers };
 }
 
-function fakeCtx(view, chosen) {
+function fakeCtx(view, chosen, mode = 'tui') {
   return {
-    mode: 'tui',
+    mode,
     hasUI: true,
     cwd: '/projects/sample',
     model: { name: 'Test model' },
@@ -91,6 +91,15 @@ test('switched-off parts leave Pi in charge', () => withHome(async () => {
   assert.equal(view.header, undefined, "header off keeps Pi's own header");
   assert.equal(view.footer, undefined, "footer off gives Pi's footer back");
   assert.equal(view.hiddenThinkingLabel, '', 'the placeholder stays gone when parts are off');
+}));
+
+test('outside the TUI the thinking label is left alone', () => withHome(async () => {
+  writeSettings({ ...DEFAULTS, palette: false });
+  const { pi, handlers } = fakePi();
+  pUi(pi);
+  const view = { notices: [] };
+  await start(handlers, fakeCtx(view, undefined, 'print'));
+  assert.equal(view.hiddenThinkingLabel, undefined);
 }));
 
 test('/ui saves the checked parts, applies them live, and asks for a restart only for activity', () => withHome(async () => {
