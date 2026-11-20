@@ -4,6 +4,7 @@ import { stripVTControlCharacters } from "node:util";
 import { initTheme } from "@earendil-works/pi-coding-agent";
 import { Box, Container } from "@earendil-works/pi-tui";
 import { registerCompactCodemode } from "../src/activity/codemode.ts";
+import { resetRuns } from "../src/activity/runs.ts";
 
 initTheme("dark", false);
 
@@ -89,4 +90,39 @@ test("without a codemode factory the package still loads and registers nothing",
 	const tools = new Map<string, any>();
 	registerCompactCodemode({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any, undefined);
 	assert.equal(tools.size, 0);
+});
+
+test("the same collapsed action is one line", () => {
+	resetRuns();
+	const tool = captureCodemode();
+	const seconds = [0.6, 0.1, 0.0, 0.1, 0.1, 0.5, 0.1, 0.1];
+	const rows = seconds.map((second, index) => tool.renderResult({
+		content: [{ type: "text", text: "Script completed\nWall time " + second + " seconds\nOutput:\n" }],
+		details: { calls: [{ status: "ok" }] },
+	}, { expanded: false, isPartial: false }, theme, { isError: false, toolCallId: "cm-" + index }));
+	const lines = rows.map((row) => stripVTControlCharacters(row.render(120).join("")).trim()).filter(Boolean);
+	assert.equal(lines.length, 1);
+	assert.match(lines[0], /codemode · 8× · 1 call · 0\.0-0\.6s/);
+	assert.match(lines[0], /to expand/);
+});
+
+test("a different action and a failure stay on their own line", () => {
+	resetRuns();
+	const tool = captureCodemode();
+	const ok = (id: string, calls: { status: string }[]) => tool.renderResult({
+		content: [{ type: "text", text: "Wall time 0.2 seconds" }],
+		details: { calls },
+	}, { expanded: false, isPartial: false }, theme, { isError: false, toolCallId: id });
+	const first = ok("a", [{ status: "ok" }]);
+	const second = ok("b", [{ status: "ok" }, { status: "ok" }]);
+	const failed = tool.renderResult({
+		content: [],
+		details: { calls: [{ status: "error" }] },
+	}, { expanded: false, isPartial: false }, theme, { isError: false, toolCallId: "c" });
+	const after = ok("d", [{ status: "ok" }]);
+	const shown = [first, second, failed, after].map((row) => stripVTControlCharacters(row.render(120).join("")).trim()).filter(Boolean);
+	assert.equal(shown.length, 3);
+	assert.match(shown[0], /2 runs/);
+	assert.match(shown[1], /✗ codemode/);
+	assert.match(shown[2], /1 call/);
 });
