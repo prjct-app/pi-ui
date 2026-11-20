@@ -52,6 +52,39 @@ export function resetRepeatedThinking(): void {
 	thinkingShown = false;
 }
 
+
+export function presentThinking(
+	lines: string[],
+	theme: { fg(color: string, text: string): string } | undefined,
+	pad: number,
+	stampLine: string | undefined,
+): string[] {
+	const placeholder = lines.some((line) => THINKING.test(visible(line)));
+	if (!placeholder) return lines;
+	const body = lines.filter((line) => !THINKING.test(visible(line)));
+	const tight: string[] = [];
+	for (const line of body) {
+		if (blank(line) && tight.length > 0 && blank(tight[tight.length - 1]!)) continue;
+		tight.push(line);
+	}
+	while (tight.length > 1 && blank(tight[tight.length - 1]!)) tight.pop();
+	const note = theme ? theme.fg("dim", "·") + " " + theme.fg("muted", "thinking") : "· thinking";
+	const prose = tight.some((line) => !blank(line));
+	if (stampLine) {
+		const head = " ".repeat(pad) + stampLine + "  " + note;
+		if (!prose) return [head];
+		return withNote(tight, head);
+	}
+	return withNote(tight, " ".repeat(pad) + note);
+}
+
+function withNote(lines: string[], head: string): string[] {
+	if (!lines.some((line) => !blank(line))) return [head];
+	const opens = lines.length > 0 && blank(lines[0]!);
+	const rest = opens ? lines.slice(1) : lines;
+	return opens ? [lines[0]!, head, ...rest] : [head, ...rest];
+}
+
 export function simplifyRepeatedThinking(lines: string[]): string[] {
 	beginPaint();
 	const kept: string[] = [];
@@ -151,8 +184,12 @@ export default function transcript(pi: ExtensionAPI): void {
 		if (simplified.length === 0) return [];
 		const theme = transcriptUi.ui?.theme;
 		const message = this.lastMessage;
-		if (!transcriptUi.on || !theme || !message?.timestamp || simplified.length < 2 || !blank(simplified[0]!) || !textOf(message.content).trim()) return simplified;
-		const head = " ".repeat(this.outputPad ?? 1) + stamp(theme, "p", message.timestamp);
-		return [simplified[0]!, head, ...simplified.slice(1)];
+		const pad = this.outputPad ?? 1;
+		const prose = textOf(message?.content).trim();
+		const stampLine = transcriptUi.on && theme && message?.timestamp ? stamp(theme, "p", message.timestamp) : undefined;
+		const presented = presentThinking(simplified, theme, pad, stampLine);
+		if (presented !== simplified) return presented;
+		if (!stampLine || simplified.length < 2 || !blank(simplified[0]!) || !prose) return simplified;
+		return [simplified[0]!, " ".repeat(pad) + stampLine, ...simplified.slice(1)];
 	});
 }

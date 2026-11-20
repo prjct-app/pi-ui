@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { stripVTControlCharacters } from "node:util";
 import { ActivityRowComponent } from "../src/activity/components.ts";
 import { resetRuns } from "../src/activity/runs.ts";
-import { resetRepeatedThinking, simplifyRepeatedThinking } from "../src/transcript.ts";
+import { presentThinking, resetRepeatedThinking, simplifyRepeatedThinking } from "../src/transcript.ts";
 import type { ActivityRecord } from "../src/activity/types.ts";
 
 const theme = { fg: (_color: string, text: string) => text, bold: (text: string) => text };
@@ -49,4 +49,17 @@ test("Thinking... is written once until the person speaks", () => {
 	resetRepeatedThinking();
 	const next = simplifyRepeatedThinking(["Thinking..."]);
 	assert.match(next.join("\n"), /Thinking/);
+});
+
+test("hidden thinking sits on the message time", () => {
+	const theme = { fg: (color: string, text: string) => "[" + color + "]" + text };
+	const once = presentThinking(["", "Thinking...", "", "La tabla no se reescribe."], theme, 1, "[toolTitle]p. [dim]15:22");
+	const again = presentThinking(["", "Thinking..."], theme, 1, undefined);
+	const joined = once.join("\n");
+	assert.equal(joined.includes("Thinking"), false);
+	assert.equal(joined.includes("\n\n"), false);
+	assert.match(joined, /p\./);
+	assert.match(joined, /thinking/);
+	assert.match(joined, /tabla/);
+	assert.equal(again.join("\n").trim(), "[dim]· [muted]thinking");
 });
