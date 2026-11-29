@@ -56,3 +56,12 @@ test('npm publication happens only in the Release workflow through trusted publi
   }
   assert.match(readFileSync(join(workflows, 'release.yml'), 'utf8'), /id-token: write/);
 });
+
+
+test('the Release job runs a Node.js whose npm can publish through trusted publishing', () => {
+  const { readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const release = readFileSync(join(__dirname, '../workflows/release.yml'), 'utf8').split('\n  release:\n')[1];
+  const version = release.match(/node-version: '(\d+)/);
+  assert.ok(version && Number(version[1]) >= 24, 'npm 11.5.1 or later ships with Node.js 24');
+});
