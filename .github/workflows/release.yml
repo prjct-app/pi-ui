@@ -64,7 +64,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
-          node-version: '22.23.4'
+          node-version: '24'
       - run: npm ci --ignore-scripts
       - run: npm ci --prefix .github/release --ignore-scripts
       - run: node --test .github/release/policy.test.cjs
