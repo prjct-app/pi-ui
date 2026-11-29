@@ -16,7 +16,7 @@ Lines drawn by other extensions through `@prjct.app/pi-tui-kit` (modes, team, us
 
 The same action is written once. Eight identical `codemode` rows become one line, `codemode · 8×`, and the same file read twice becomes one row with a count. A different action, or a failure, keeps its own line. Visible prose between two actions keeps them apart. Expand still shows each run.
 
-When thinking blocks are hidden, pi-ui clears the `Thinking...` placeholder. On Pi 1.5.0 and later that block is not drawn. Earlier Pi still leaves a blank row. The live status still says what is running. Pi's toggle still reveals the blocks; a click on one hidden block does not, because the placeholder is gone.
+When thinking blocks are hidden and the transcript part is on, pi-ui clears the `Thinking...` placeholder; switched off, Pi gets its own label back. On Pi 1.5.0 and later that block is not drawn. Earlier Pi still leaves a blank row. The live status still says what is running. Pi's toggle still reveals the blocks; a click on one hidden block does not, because the placeholder is gone.
 
 ## Install
 

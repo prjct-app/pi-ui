@@ -40,7 +40,7 @@ function fakeCtx(view, chosen, mode = 'tui') {
       setStatus: () => {},
       setWidget: () => {},
       setToolsExpanded: () => {},
-      setHiddenThinkingLabel: (label) => { view.hiddenThinkingLabel = label; },
+      setHiddenThinkingLabel: (...args) => { view.hiddenThinkingLabel = args.length ? args[0] : 'native'; },
       notify: (message, level) => view.notices.push({ message, level }),
       custom: async () => ({ ids: chosen }),
     },
@@ -90,7 +90,7 @@ test('switched-off parts leave Pi in charge', () => withHome(async () => {
   await start(handlers, fakeCtx(view));
   assert.equal(view.header, undefined, "header off keeps Pi's own header");
   assert.equal(view.footer, undefined, "footer off gives Pi's footer back");
-  assert.equal(view.hiddenThinkingLabel, '', 'the placeholder stays gone when parts are off');
+  assert.equal(view.hiddenThinkingLabel, 'native', 'transcript off gives Pi its own Thinking... label back');
 }));
 
 test('outside the TUI the thinking label is left alone', () => withHome(async () => {
