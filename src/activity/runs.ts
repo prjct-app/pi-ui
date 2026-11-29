@@ -63,6 +63,10 @@ export function runPlace(id: string): RunPlace {
 	return { lead: true, count, calls, seconds };
 }
 
+export function hasProse(content: unknown): boolean {
+	return Array.isArray(content) && content.some((part) => part?.type === "text" && typeof part.text === "string" && part.text.trim() !== "");
+}
+
 export type SeedEntry = {
 	type?: string;
 	message?: { role?: string; content?: unknown };
@@ -82,7 +86,13 @@ export function seedRuns(entries: readonly SeedEntry[]): void {
 		if (entry.message.role !== "assistant" || !Array.isArray(entry.message.content)) continue;
 		for (const part of entry.message.content) {
 			if (!part || typeof part !== "object") continue;
-			const block = part as { type?: string; id?: string };
+			const block = part as { type?: string; id?: string; text?: string };
+			if (block.type === "text" && block.text?.trim()) {
+				const id = "break-" + boundary;
+				boundary += 1;
+				noteRun({ id, signature: id, failed: true, expanded: false });
+				continue;
+			}
 			if (block.type !== "toolCall" || !block.id) continue;
 			noteRun({ id: block.id, signature: "pending:" + block.id, failed: false, expanded: false });
 		}

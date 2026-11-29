@@ -23,6 +23,7 @@ export default function pUi(pi: ExtensionAPI): void {
 		applyFooter(pi, ctx, next.footer);
 		palette.apply(ctx, next.palette, newSession);
 		await header.apply(ctx, next.header);
+		quietHiddenThinking(ctx);
 	};
 
 	registerTranscript(pi);
@@ -31,4 +32,9 @@ export default function pUi(pi: ExtensionAPI): void {
 	registerUiCommand(pi, apply, settings.activity);
 
 	pi.on("session_start", (_event, ctx) => apply(ctx, readSettings(), true));
+}
+
+function quietHiddenThinking(ctx: ExtensionContext): void {
+	if (ctx.mode !== "tui") return;
+	ctx.ui.setHiddenThinkingLabel("");
 }

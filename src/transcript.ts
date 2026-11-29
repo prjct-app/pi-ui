@@ -34,73 +34,11 @@ export function setTranscript(on: boolean): void {
 	transcriptUi.on = on;
 }
 
-const visible = (line: string) => line.replace(SHELL_MARK, "").replace(SGR, "").trim();
-const THINKING = /^Thinking(?:\.{3}|…)$/;
-let thinkingShown = false;
-let paintOpen = false;
-
-function beginPaint(): void {
-	if (paintOpen) return;
-	paintOpen = true;
-	thinkingShown = false;
-	queueMicrotask(() => {
-		paintOpen = false;
-	});
-}
-
-export function resetRepeatedThinking(): void {
-	thinkingShown = false;
-}
-
-
-export function presentThinking(
-	lines: string[],
-	theme: { fg(color: string, text: string): string } | undefined,
-	pad: number,
-	stampLine: string | undefined,
-): string[] {
-	const placeholder = lines.some((line) => THINKING.test(visible(line)));
-	if (!placeholder) return lines;
-	const body = lines.filter((line) => !THINKING.test(visible(line)));
-	const tight: string[] = [];
-	for (const line of body) {
-		if (blank(line) && tight.length > 0 && blank(tight[tight.length - 1]!)) continue;
-		tight.push(line);
-	}
-	while (tight.length > 1 && blank(tight[tight.length - 1]!)) tight.pop();
-	const note = theme ? theme.fg("dim", "·") + " " + theme.fg("muted", "thinking") : "· thinking";
-	const prose = tight.some((line) => !blank(line));
-	if (stampLine) {
-		const head = " ".repeat(pad) + stampLine + "  " + note;
-		if (!prose) return [head];
-		return withNote(tight, head);
-	}
-	return withNote(tight, " ".repeat(pad) + note);
-}
-
-function withNote(lines: string[], head: string): string[] {
-	if (!lines.some((line) => !blank(line))) return [head];
-	const opens = lines.length > 0 && blank(lines[0]!);
-	const rest = opens ? lines.slice(1) : lines;
-	return opens ? [lines[0]!, head, ...rest] : [head, ...rest];
-}
-
-export function simplifyRepeatedThinking(lines: string[]): string[] {
-	beginPaint();
-	const kept: string[] = [];
-	for (const line of lines) {
-		if (!THINKING.test(visible(line))) {
-			kept.push(line);
-			continue;
-		}
-		if (thinkingShown) continue;
-		thinkingShown = true;
-		kept.push(line);
-	}
-	if (kept.every(blank)) return [];
-	return kept;
-}
-
+/**
+ * Real times from the session, so a resumed session shows when things
+ * happened, not when they were redrawn. Messages are matched by text in order;
+ * a message the index has not seen yet is live, so now is its time.
+ */
 const sent = new Map<string, number[]>();
 const seen = new Map<string, number>();
 const called = new Map<string, number>();
@@ -154,22 +92,16 @@ function wrap(target: unknown, next: (this: any, lines: string[]) => string[]): 
 
 export default function transcript(pi: ExtensionAPI): void {
 	pi.on("session_start", (_event, ctx) => {
-		resetRepeatedThinking();
 		if (ctx.mode !== "tui") return;
 		transcriptUi.ui = ctx.ui;
 		index(ctx);
 	});
 	pi.on("session_tree", (_event, ctx) => index(ctx));
-	pi.on("message_end", (event) => {
-		const message = event.message as Message;
-		if (message.role === "user") resetRepeatedThinking();
-		remember(message);
-	});
+	pi.on("message_end", (event) => remember(event.message as Message));
 
 	// A user message is drawn between a blank line above and below, and the
 	// chat adds another before it. Both pads go; the stamp takes the top one.
 	wrap(UserMessageComponent, function (this: UserView & object, lines) {
-		resetRepeatedThinking();
 		const theme = transcriptUi.ui?.theme;
 		if (!transcriptUi.on || !theme || lines.length < 3 || !blank(lines[0]!) || !blank(lines[lines.length - 1]!)) return lines;
 		const body = lines.slice(1, -1);
@@ -180,16 +112,9 @@ export default function transcript(pi: ExtensionAPI): void {
 
 	// Pi's prose opens with one blank line; the stamp goes right under it.
 	wrap(AssistantMessageComponent, function (this: AssistantView, lines) {
-		const simplified = simplifyRepeatedThinking(lines);
-		if (simplified.length === 0) return [];
 		const theme = transcriptUi.ui?.theme;
 		const message = this.lastMessage;
-		const pad = this.outputPad ?? 1;
-		const prose = textOf(message?.content).trim();
-		const stampLine = transcriptUi.on && theme && message?.timestamp ? stamp(theme, "p", message.timestamp) : undefined;
-		const presented = presentThinking(simplified, theme, pad, stampLine);
-		if (presented !== simplified) return presented;
-		if (!stampLine || simplified.length < 2 || !blank(simplified[0]!) || !prose) return simplified;
-		return [simplified[0]!, " ".repeat(pad) + stampLine, ...simplified.slice(1)];
+		if (!transcriptUi.on || !theme || !message?.timestamp || lines.length < 2 || !blank(lines[0]!) || !textOf(message.content).trim()) return lines;
+		return [lines[0]!, `${" ".repeat(this.outputPad ?? 1)}${stamp(theme, "p", message.timestamp)}`, ...lines.slice(1)];
 	});
 }

@@ -23,7 +23,7 @@ import {
 } from "./components.ts";
 import { aggregateFileChanges, formatDuration, snapshotRecord, TOOL_VERBS, withToolResult } from "./format.ts";
 import { registerCompactCodemode } from "./codemode.ts";
-import { breakRuns, resetRuns, seedRuns } from "./runs.ts";
+import { breakRuns, hasProse, resetRuns, seedRuns } from "./runs.ts";
 import {
 	activeRecords,
 	completedCount,
@@ -310,6 +310,11 @@ export default function activityMode(pi: ExtensionAPI) {
 	pi.on("ui_prompt_start", (_event, ctx) => {
 		set({ ...session.state, waitingForUser: true });
 		refreshPresence(ctx);
+	});
+
+	pi.on("message_end", (event) => {
+		const message = event.message as { role?: string; content?: unknown };
+		if (message.role === "assistant" && hasProse(message.content)) breakRuns();
 	});
 
 	pi.on("ui_prompt_end", (_event, ctx) => {

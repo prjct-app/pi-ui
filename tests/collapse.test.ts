@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stripVTControlCharacters } from "node:util";
 import { ActivityRowComponent } from "../src/activity/components.ts";
-import { resetRuns } from "../src/activity/runs.ts";
-import { presentThinking, resetRepeatedThinking, simplifyRepeatedThinking } from "../src/transcript.ts";
+import { noteRun, resetRuns, runPlace, seedRuns } from "../src/activity/runs.ts";
 import type { ActivityRecord } from "../src/activity/types.ts";
 
 const theme = { fg: (_color: string, text: string) => text, bold: (text: string) => text };
@@ -37,29 +36,15 @@ test("the same file read twice is one row", () => {
 	assert.match(lines[1], /src\/b\.ts/);
 });
 
-test("Thinking... is written once until the person speaks", () => {
-	resetRepeatedThinking();
-	const first = simplifyRepeatedThinking(["", "Thinking...", ""]);
-	const again = simplifyRepeatedThinking(["", "Thinking...", ""]);
-	const prose = simplifyRepeatedThinking(["", "Thinking...", "", "La tabla no se reescribe."]);
-	assert.match(first.join("\n"), /Thinking/);
-	assert.equal(again.length, 0);
-	assert.equal(prose.some((line) => line.includes("Thinking")), false);
-	assert.equal(prose.some((line) => line.includes("tabla")), true);
-	resetRepeatedThinking();
-	const next = simplifyRepeatedThinking(["Thinking..."]);
-	assert.match(next.join("\n"), /Thinking/);
-});
-
-test("hidden thinking sits on the message time", () => {
-	const theme = { fg: (color: string, text: string) => "[" + color + "]" + text };
-	const once = presentThinking(["", "Thinking...", "", "La tabla no se reescribe."], theme, 1, "[toolTitle]p. [dim]15:22");
-	const again = presentThinking(["", "Thinking..."], theme, 1, undefined);
-	const joined = once.join("\n");
-	assert.equal(joined.includes("Thinking"), false);
-	assert.equal(joined.includes("\n\n"), false);
-	assert.match(joined, /p\./);
-	assert.match(joined, /thinking/);
-	assert.match(joined, /tabla/);
-	assert.equal(again.join("\n").trim(), "[dim]· [muted]thinking");
+test("visible prose between two actions keeps them apart", () => {
+	seedRuns([
+		{ type: "message", message: { role: "assistant", content: [{ type: "toolCall", id: "a" }] } },
+		{ type: "message", message: { role: "assistant", content: [{ type: "text", text: "La tabla cambia." }, { type: "toolCall", id: "b" }] } },
+		{ type: "message", message: { role: "assistant", content: [{ type: "toolCall", id: "c" }] } },
+	]);
+	for (const id of ["a", "b", "c"]) noteRun({ id, signature: "codemode", failed: false, expanded: false });
+	assert.equal(runPlace("a").count, 1, "the action before the prose stands alone");
+	assert.equal(runPlace("b").lead, true, "the action after the prose leads its own line");
+	assert.equal(runPlace("b").count, 2, "it collapses only with the action that follows it");
+	assert.equal(runPlace("c").lead, false);
 });

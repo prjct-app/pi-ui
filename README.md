@@ -14,7 +14,9 @@ The one interface layer for PI Agent. pi-ui owns every change it makes to Pi's s
 
 Lines drawn by other extensions through `@prjct.app/pi-tui-kit` (modes, team, usage) are theirs, not pi-ui's, and `/ui` does not switch them.
 
-The same action is written once. Eight identical `codemode` rows become one line, `codemode · 8×`, and the same file read twice becomes one row with a count. A different action, or a failure, keeps its own line. Hidden thinking is one quiet mark, `· thinking`, on the message time, once per turn. Expand still shows each run, and the live status still says what is running.
+The same action is written once. Eight identical `codemode` rows become one line, `codemode · 8×`, and the same file read twice becomes one row with a count. A different action, or a failure, keeps its own line. Visible prose between two actions keeps them apart. Expand still shows each run.
+
+When thinking blocks are hidden, pi-ui clears the `Thinking...` placeholder. On Pi 1.5.0 and later that block is not drawn. Earlier Pi still leaves a blank row. The live status still says what is running. Pi's toggle still reveals the blocks; a click on one hidden block does not, because the placeholder is gone.
 
 ## Install
 
