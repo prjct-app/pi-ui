@@ -1,3 +1,5 @@
+## [2.0.3](https://github.com/prjct-app/pi-ui/compare/v2.0.2...v2.0.3) (2026-11-29)
+
 ## [2.0.2](https://github.com/prjct-app/pi-ui/compare/v2.0.1...v2.0.2) (2026-11-29)
 
 ### Bug Fixes
