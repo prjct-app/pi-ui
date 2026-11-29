@@ -1,3 +1,9 @@
+## [2.0.2](https://github.com/prjct-app/pi-ui/compare/v2.0.1...v2.0.2) (2026-11-29)
+
+### Bug Fixes
+
+* quiet hidden thinking and collapse repeated actions ([#16](https://github.com/prjct-app/pi-ui/issues/16)) ([a88bd8c](https://github.com/prjct-app/pi-ui/commit/a88bd8cdc35c7551fc5299316dd5502eabbee97a))
+
 ## [2.0.1](https://github.com/prjct-app/pi-ui/compare/v2.0.0...v2.0.1) (2026-10-16)
 
 ### Bug Fixes
