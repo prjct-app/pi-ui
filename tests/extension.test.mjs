@@ -25,9 +25,9 @@ function fakePi() {
   return { pi, handlers, tools, commands, renderers };
 }
 
-function fakeCtx(view, chosen) {
+function fakeCtx(view, chosen, mode = 'tui') {
   return {
-    mode: 'tui',
+    mode,
     hasUI: true,
     cwd: '/projects/sample',
     model: { name: 'Test model' },
@@ -40,6 +40,7 @@ function fakeCtx(view, chosen) {
       setStatus: () => {},
       setWidget: () => {},
       setToolsExpanded: () => {},
+      setHiddenThinkingLabel: (...args) => { view.hiddenThinkingLabel = args.length ? args[0] : 'native'; },
       notify: (message, level) => view.notices.push({ message, level }),
       custom: async () => ({ ids: chosen }),
     },
@@ -74,6 +75,7 @@ test('with no settings every part is on and Pi keeps its own header', () => with
   await start(handlers, fakeCtx(view));
   assert.equal(view.header, undefined, "Pi's built-in header stays");
   assert.equal(typeof view.footer, 'function', 'the pi-ui footer is set');
+  assert.equal(view.hiddenThinkingLabel, '', 'a hidden thinking block leaves no Thinking... line');
 }));
 
 test('switched-off parts leave Pi in charge', () => withHome(async () => {
@@ -88,6 +90,16 @@ test('switched-off parts leave Pi in charge', () => withHome(async () => {
   await start(handlers, fakeCtx(view));
   assert.equal(view.header, undefined, "header off keeps Pi's own header");
   assert.equal(view.footer, undefined, "footer off gives Pi's footer back");
+  assert.equal(view.hiddenThinkingLabel, 'native', 'transcript off gives Pi its own Thinking... label back');
+}));
+
+test('outside the TUI the thinking label is left alone', () => withHome(async () => {
+  writeSettings({ ...DEFAULTS, palette: false });
+  const { pi, handlers } = fakePi();
+  pUi(pi);
+  const view = { notices: [] };
+  await start(handlers, fakeCtx(view, undefined, 'print'));
+  assert.equal(view.hiddenThinkingLabel, undefined);
 }));
 
 test('/ui saves the checked parts, applies them live, and asks for a restart only for activity', () => withHome(async () => {

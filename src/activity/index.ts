@@ -23,6 +23,7 @@ import {
 } from "./components.ts";
 import { aggregateFileChanges, formatDuration, snapshotRecord, TOOL_VERBS, withToolResult } from "./format.ts";
 import { registerCompactCodemode } from "./codemode.ts";
+import { breakRuns, hasProse, resetRuns, seedRuns } from "./runs.ts";
 import {
 	activeRecords,
 	completedCount,
@@ -270,12 +271,14 @@ export default function activityMode(pi: ExtensionAPI) {
 			{ ...withoutRun(session.state), nested: new Set(), waitingForUser: false, lastWorkingMessage: undefined },
 			ctx.sessionManager.getBranch(),
 		));
+		seedRuns(ctx.sessionManager.getBranch());
 		if (ctx.mode !== "tui") return;
 		ctx.ui.setToolsExpanded(false);
 		ctx.ui.setStatus("pi-activity", ctx.ui.theme.fg("dim", `◇ ready · ${session.state.density}`));
 	});
 
 	pi.on("session_tree", (_event, ctx) => {
+		seedRuns(ctx.sessionManager.getBranch());
 		set(restoredFromBranch(withoutRun(session.state), ctx.sessionManager.getBranch()));
 		if (ctx.mode === "tui") {
 			ctx.ui.setWidget("pi-activity", undefined);
@@ -285,6 +288,7 @@ export default function activityMode(pi: ExtensionAPI) {
 	});
 
 	pi.on("session_shutdown", (_event, ctx) => {
+		resetRuns();
 		set({ ...session.state, active: new Set(), agentRunning: false, waitingForUser: false });
 		if (ctx.mode !== "tui") return;
 		ctx.ui.setWidget("pi-activity", undefined);
@@ -308,7 +312,13 @@ export default function activityMode(pi: ExtensionAPI) {
 		refreshPresence(ctx);
 	});
 
+	pi.on("message_end", (event) => {
+		const message = event.message as { role?: string; content?: unknown };
+		if (message.role === "assistant" && hasProse(message.content)) breakRuns();
+	});
+
 	pi.on("ui_prompt_end", (_event, ctx) => {
+		breakRuns();
 		set({ ...session.state, waitingForUser: false });
 		refreshPresence(ctx);
 	});

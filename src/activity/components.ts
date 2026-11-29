@@ -18,6 +18,7 @@ import {
 	type Component,
 } from "@earendil-works/pi-tui";
 import { cleanDisplayText, formatBytes, formatDuration, resultText, TOOL_VERBS } from "./format.ts";
+import { noteRun, runPlace } from "./runs.ts";
 import type {
 	ActivityDensity,
 	ActivityRecord,
@@ -92,13 +93,24 @@ export class ActivityRowComponent implements Component {
 	}
 
 	render(width: number): string[] {
-		const presentation = STATUS_PRESENTATION[this.record.status];
+		const record = this.record;
+		const separate = record.status === "error" || record.status === "cancelled";
+		noteRun({
+			id: record.id,
+			signature: separate ? record.id : record.name + ":" + record.target,
+			failed: separate,
+			expanded: false,
+		});
+		const place = runPlace(record.id);
+		if (!place.lead) return [];
+		const presentation = STATUS_PRESENTATION[record.status];
 		const symbol = this.theme.fg(presentation.color, presentation.symbol);
-		const verbText = (TOOL_VERBS[this.record.name] ?? this.record.name.toUpperCase()).slice(0, 8).padEnd(8);
+		const verbText = (TOOL_VERBS[record.name] ?? record.name.toUpperCase()).slice(0, 8).padEnd(8);
 		const verb = this.theme.fg("toolTitle", this.theme.bold(verbText));
-		const target = this.theme.fg("toolOutput", this.record.target);
-		const left = `${symbol} ${verb}${target}`;
-		const metadata = metadataFor(this.record, this.density());
+		const target = this.theme.fg("toolOutput", record.target);
+		const left = symbol + " " + verb + target;
+		const repeated = place.count > 1 ? place.count + "×" : "";
+		const metadata = [metadataFor(record, this.density()), repeated].filter(Boolean).join(" · ");
 		const rightColor = this.record.status === "error"
 			? "error"
 			: this.record.status === "cancelled"
